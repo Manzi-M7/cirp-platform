@@ -6,8 +6,8 @@ LABEL org.opencontainers.image.title="cirp-migrations" \
       org.opencontainers.image.authors="Manzi Mupende"
 
 # Amazon RDS certificate bundle, so psql can verify it is really talking to RDS
-ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /certs/rds-global-bundle.pem
-COPY --chmod=644 sql/ /migrations/
+COPY certs/rds-global-bundle.pem /certs/rds-global-bundle.pem
+COPY sql/ /migrations/
 
 # Run as the unprivileged postgres user, not root
 USER postgres
