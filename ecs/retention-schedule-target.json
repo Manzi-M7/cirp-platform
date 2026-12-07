@@ -1,0 +1,26 @@
+{
+  "Arn": "arn:aws:ecs:us-east-1:140486118215:cluster/cirp-cluster",
+  "RoleArn": "arn:aws:iam::140486118215:role/LabRole",
+  "EcsParameters": {
+    "TaskDefinitionArn": "arn:aws:ecs:us-east-1:140486118215:task-definition/cirp-retention",
+    "TaskCount": 1,
+    "LaunchType": "FARGATE",
+    "PlatformVersion": "LATEST",
+    "NetworkConfiguration": {
+      "awsvpcConfiguration": {
+        "Subnets": [
+          "subnet-0206504d1400d943d",
+          "subnet-091bb9e6e08737ce7"
+        ],
+        "SecurityGroups": [
+          "sg-023a31fbb242d4c29"
+        ],
+        "AssignPublicIp": "DISABLED"
+      }
+    }
+  },
+  "RetryPolicy": {
+    "MaximumRetryAttempts": 2,
+    "MaximumEventAgeInSeconds": 3600
+  }
+}
