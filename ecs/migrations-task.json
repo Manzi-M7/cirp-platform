@@ -10,7 +10,7 @@
   "containerDefinitions": [
     {
       "name": "migrations",
-      "image": "140486118215.dkr.ecr.us-east-1.amazonaws.com/cirp-migrations:v0.2",
+      "image": "140486118215.dkr.ecr.us-east-1.amazonaws.com/cirp-migrations:v0.3",
       "essential": true,
       "environment": [
         { "name": "DB_HOST", "value": "cirp-db.cqk5ctbf4nyr.us-east-1.rds.amazonaws.com" },

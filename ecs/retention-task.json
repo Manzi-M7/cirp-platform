@@ -1,0 +1,59 @@
+{
+  "family": "cirp-retention",
+  "taskRoleArn": "arn:aws:iam::140486118215:role/LabRole",
+  "executionRoleArn": "arn:aws:iam::140486118215:role/LabRole",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "256",
+  "memory": "512",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "containerDefinitions": [
+    {
+      "name": "retention",
+      "image": "140486118215.dkr.ecr.us-east-1.amazonaws.com/cirp-migrations:v0.3",
+      "essential": true,
+      "environment": [
+        {
+          "name": "DB_HOST",
+          "value": "cirp-db.cqk5ctbf4nyr.us-east-1.rds.amazonaws.com"
+        },
+        {
+          "name": "DB_PORT",
+          "value": "5432"
+        },
+        {
+          "name": "DB_NAME",
+          "value": "cirp"
+        },
+        {
+          "name": "SQL_FILE",
+          "value": "/migrations/900_retention.sql"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "DB_USER",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:140486118215:secret:rds!db-7a12201a-d8f9-4e64-b106-8155ca32be01-KLiU4N:username::"
+        },
+        {
+          "name": "PGPASSWORD",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:140486118215:secret:rds!db-7a12201a-d8f9-4e64-b106-8155ca32be01-KLiU4N:password::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/cirp-retention",
+          "awslogs-create-group": "true",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

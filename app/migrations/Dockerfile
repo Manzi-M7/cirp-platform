@@ -14,4 +14,4 @@ USER postgres
 
 # Replace the image's server start-up script: this image only runs the client
 ENTRYPOINT []
-CMD ["sh", "-c", "psql \"host=$DB_HOST port=$DB_PORT dbname=$DB_NAME user=$DB_USER sslmode=verify-full sslrootcert=/certs/rds-global-bundle.pem\" -f /migrations/001_init.sql"]
+CMD ["sh", "-c", "psql \"host=$DB_HOST port=$DB_PORT dbname=$DB_NAME user=$DB_USER sslmode=verify-full sslrootcert=/certs/rds-global-bundle.pem\" -f ${SQL_FILE:-/migrations/001_init.sql}"]
