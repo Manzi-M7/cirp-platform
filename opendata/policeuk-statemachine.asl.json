@@ -1,0 +1,108 @@
+{
+  "Comment": "CIRP (E): weekly fetch of Police.uk street-level crime data for Coventry city centre into S3. Data: Open Government Licence v3.0.",
+  "StartAt": "SetCategories",
+  "States": {
+    "SetCategories": {
+      "Type": "Pass",
+      "Result": {
+        "categories": [
+          "burglary",
+          "robbery",
+          "vehicle-crime",
+          "criminal-damage-arson",
+          "anti-social-behaviour"
+        ]
+      },
+      "Next": "GetLatestMonth"
+    },
+    "GetLatestMonth": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::http:invoke",
+      "Parameters": {
+        "ApiEndpoint": "https://data.police.uk/api/crime-last-updated",
+        "Method": "GET",
+        "Authentication": {
+          "ConnectionArn": "arn:aws:events:us-east-1:140486118215:connection/cirp-policeuk/d72614d1-e67a-43c1-869a-ad17fdcd5a4e"
+        }
+      },
+      "ResultSelector": {
+        "month.$": "States.Format('{}-{}', States.ArrayGetItem(States.StringSplit($.ResponseBody.date, '-'), 0), States.ArrayGetItem(States.StringSplit($.ResponseBody.date, '-'), 1))"
+      },
+      "ResultPath": "$.latest",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "ForEachCategory"
+    },
+    "ForEachCategory": {
+      "Type": "Map",
+      "ItemsPath": "$.categories",
+      "MaxConcurrency": 1,
+      "ItemSelector": {
+        "category.$": "$$.Map.Item.Value",
+        "month.$": "$.latest.month"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "FetchCategory",
+        "States": {
+          "FetchCategory": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::http:invoke",
+            "Parameters": {
+              "ApiEndpoint.$": "States.Format('https://data.police.uk/api/crimes-street/{}', $.category)",
+              "Method": "GET",
+              "Authentication": {
+                "ConnectionArn": "arn:aws:events:us-east-1:140486118215:connection/cirp-policeuk/d72614d1-e67a-43c1-869a-ad17fdcd5a4e"
+              },
+              "QueryParameters": {
+                "poly": "52.414,-1.525:52.414,-1.495:52.399,-1.495:52.399,-1.525",
+                "date.$": "$.month"
+              }
+            },
+            "ResultSelector": {
+              "body.$": "$.ResponseBody"
+            },
+            "ResultPath": "$.result",
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "IntervalSeconds": 5,
+                "MaxAttempts": 2,
+                "BackoffRate": 2
+              }
+            ],
+            "Next": "SaveToS3"
+          },
+          "SaveToS3": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:s3:putObject",
+            "Parameters": {
+              "Bucket": "cirp-opendata-8215",
+              "Key.$": "States.Format('policeuk/{}/{}.json', $.month, $.category)",
+              "Body.$": "States.JsonToString($.result.body)",
+              "ContentType": "application/json"
+            },
+            "ResultSelector": {
+              "etag.$": "$.ETag"
+            },
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.saved",
+      "End": true
+    }
+  }
+}
