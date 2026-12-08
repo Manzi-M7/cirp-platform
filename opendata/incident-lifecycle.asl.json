@@ -1,0 +1,39 @@
+{
+  "Comment": "CIRP incident lifecycle. 602AZ: infrastructure only, placeholder steps; logic is implemented in the next module.",
+  "StartAt": "Enrich",
+  "States": {
+    "Enrich": {
+      "Type": "Pass",
+      "Comment": "PLACEHOLDER: look up council, ward and police neighbourhood team for the incident location",
+      "Result": {
+        "status": "placeholder"
+      },
+      "ResultPath": "$.enrichment",
+      "Next": "NotifyResponders"
+    },
+    "NotifyResponders": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Comment": "Notify the responsible body (no subscribers configured in 602AZ)",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:us-east-1:140486118215:cirp-responder-notifications",
+        "Subject": "CIRP incident (test)",
+        "Message": "Placeholder notification from the CIRP incident lifecycle workflow"
+      },
+      "ResultPath": "$.notification",
+      "Next": "AwaitAcknowledgement"
+    },
+    "AwaitAcknowledgement": {
+      "Type": "Pass",
+      "Comment": "PLACEHOLDER: wait for responder acknowledgement with a deadline, escalate if missed",
+      "ResultPath": null,
+      "Next": "RecordStatus"
+    },
+    "RecordStatus": {
+      "Type": "Pass",
+      "Comment": "PLACEHOLDER: write the status change to the audit history",
+      "ResultPath": null,
+      "End": true
+    }
+  }
+}
