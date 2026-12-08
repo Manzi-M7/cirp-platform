@@ -1,0 +1,9 @@
+# Cloudflare Worker configuration (IaC for the edge layer)
+name = "cirp-edge"
+main = "worker.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[vars]
+ORIGIN_URL = "https://g2luntgv85.execute-api.us-east-1.amazonaws.com/dev"
+# ORIGIN_SECRET is a Worker secret: wrangler secret put ORIGIN_SECRET (value in AWS Secrets Manager: cirp/cloudflare-origin-secret)
