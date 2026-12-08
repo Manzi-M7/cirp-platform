@@ -1,7 +1,16 @@
 {
   "Comment": "CIRP incident lifecycle. 602AZ: infrastructure only, placeholder steps; logic is implemented in the next module.",
-  "StartAt": "Enrich",
+  "StartAt": "ParseEvent",
   "States": {
+    "ParseEvent": {
+      "Type": "Pass",
+      "Comment": "EventBridge Pipes delivers a batch (array). Take the first SQS record and parse its body into the incident event.",
+      "Parameters": {
+        "incident.$": "States.StringToJson($[0].body)",
+        "sourceQueue.$": "$[0].eventSourceARN"
+      },
+      "Next": "Enrich"
+    },
     "Enrich": {
       "Type": "Pass",
       "Comment": "PLACEHOLDER: look up council, ward and police neighbourhood team for the incident location",
