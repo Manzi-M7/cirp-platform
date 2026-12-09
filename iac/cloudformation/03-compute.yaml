@@ -1,0 +1,562 @@
+---
+Metadata:
+  AWSToolsMetrics:
+    IaC_Generator: "arn:aws:cloudformation:us-east-1:140486118215:generatedTemplate/62e9438c-6e1d-48f1-b6cb-c04786f6db9c"
+Resources:
+  ECSTaskDefinitionTaskdefinitioncirpapi4:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECS::TaskDefinition"
+    DeletionPolicy: "Retain"
+    Properties:
+      TaskRoleArn: "arn:aws:iam::140486118215:role/LabRole"
+      InferenceAccelerators: []
+      Memory: "512"
+      PlacementConstraints: []
+      Cpu: "256"
+      RequiresCompatibilities:
+      - "FARGATE"
+      NetworkMode: "awsvpc"
+      EnableFaultInjection: false
+      ExecutionRoleArn: "arn:aws:iam::140486118215:role/LabRole"
+      RuntimePlatform:
+        OperatingSystemFamily: "LINUX"
+        CpuArchitecture: "ARM64"
+      Volumes: []
+      ContainerDefinitions:
+      - ExtraHosts: []
+        Secrets: []
+        VolumesFrom: []
+        Cpu: 0
+        EntryPoint: []
+        DnsServers: []
+        Image: "140486118215.dkr.ecr.us-east-1.amazonaws.com/cirp-api:v0.3"
+        Essential: true
+        LogConfiguration:
+          SecretOptions: []
+          Options:
+            awslogs-group: "/ecs/cirp-api"
+            awslogs-create-group: "true"
+            awslogs-region: "us-east-1"
+            awslogs-stream-prefix: "ecs"
+          LogDriver: "awslogs"
+        ResourceRequirements: []
+        EnvironmentFiles: []
+        Name: "api"
+        MountPoints: []
+        DependsOn: []
+        DockerLabels: {}
+        PortMappings:
+        - ContainerPort: 80
+          AppProtocol: "http"
+          Protocol: "tcp"
+          HostPort: 80
+          Name: "api-80-tcp"
+        DockerSecurityOptions: []
+        SystemControls: []
+        Command: []
+        DnsSearchDomains: []
+        Environment:
+        - Value: "https://sqs.us-east-1.amazonaws.com/140486118215/cirp-reports-queue"
+          Name: "QUEUE_URL"
+        - Value: "cirp-db.cqk5ctbf4nyr.us-east-1.rds.amazonaws.com"
+          Name: "DB_HOST"
+        - Value: "5432"
+          Name: "DB_PORT"
+        - Value: "us-east-1"
+          Name: "AWS_REGION"
+        - Value: "cirp-published-8215"
+          Name: "PUBLISHED_BUCKET"
+        - Value: "cirp"
+          Name: "DB_NAME"
+        - Value: "cirp-quarantine-8215"
+          Name: "QUARANTINE_BUCKET"
+        - Value: "arn:aws:secretsmanager:us-east-1:140486118215:secret:rds!db-7a12201a-d8f9-4e64-b106-8155ca32be01-KLiU4N"
+          Name: "DB_SECRET_ARN"
+        Links: []
+        CredentialSpecs: []
+        Ulimits: []
+      Family: "cirp-api"
+      Tags: []
+  ElasticLoadBalancingV2ListenerListenerappcirpapialbfa5b095fe487a107885d9816d50c5b38:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ElasticLoadBalancingV2::Listener"
+    DeletionPolicy: "Retain"
+    Properties:
+      ListenerAttributes:
+      - Value: "true"
+        Key: "routing.http.response.server.enabled"
+      - Value: ""
+        Key: "routing.http.response.access_control_allow_headers.header_value"
+      - Value: ""
+        Key: "routing.http.response.x_frame_options.header_value"
+      - Value: ""
+        Key: "routing.http.response.access_control_allow_methods.header_value"
+      - Value: ""
+        Key: "routing.http.response.access_control_allow_origin.header_value"
+      - Value: ""
+        Key: "routing.http.response.access_control_allow_credentials.header_value"
+      - Value: ""
+        Key: "routing.http.response.x_content_type_options.header_value"
+      - Value: ""
+        Key: "routing.http.response.content_security_policy.header_value"
+      - Value: ""
+        Key: "routing.http.response.access_control_expose_headers.header_value"
+      - Value: ""
+        Key: "routing.http.response.strict_transport_security.header_value"
+      - Value: ""
+        Key: "routing.http.response.access_control_max_age.header_value"
+      Protocol: "HTTP"
+      LoadBalancerArn: "arn:aws:elasticloadbalancing:us-east-1:140486118215:loadbalancer/app/cirp-api-alb/fa5b095fe487a107"
+      DefaultActions:
+      - Order: 1
+        TargetGroupArn: "arn:aws:elasticloadbalancing:us-east-1:140486118215:targetgroup/cirp-api-alb-tg/d212ca15c1db7ba2"
+        Type: "forward"
+        ForwardConfig:
+          TargetGroupStickinessConfig:
+            Enabled: false
+            DurationSeconds: 3600
+          TargetGroups:
+          - TargetGroupArn: "arn:aws:elasticloadbalancing:us-east-1:140486118215:targetgroup/cirp-api-alb-tg/d212ca15c1db7ba2"
+            Weight: 1
+      Port: 80
+  ECSClusterCapacityProviderAssociationsCirpcluster:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECS::ClusterCapacityProviderAssociations"
+    DeletionPolicy: "Retain"
+    Properties:
+      CapacityProviders:
+      - "FARGATE"
+      - "FARGATE_SPOT"
+      Cluster: "cirp-cluster"
+      DefaultCapacityProviderStrategy: []
+  ElasticLoadBalancingV2LoadBalancerLoadbalancerappcirpapialbfa5b095fe487a107:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ElasticLoadBalancingV2::LoadBalancer"
+    DeletionPolicy: "Retain"
+    Properties:
+      IpAddressType: "ipv4"
+      SecurityGroups:
+      - "sg-0ec07bdf8a644ab16"
+      LoadBalancerAttributes:
+      - Value: ""
+        Key: "access_logs.s3.prefix"
+      - Value: "append"
+        Key: "routing.http.xff_header_processing.mode"
+      - Value: "true"
+        Key: "routing.http2.enabled"
+      - Value: "false"
+        Key: "waf.fail_open.enabled"
+      - Value: "false"
+        Key: "routing.http.x_amzn_tls_kx.enabled"
+      - Value: ""
+        Key: "connection_logs.s3.bucket"
+      - Value: "false"
+        Key: "access_logs.s3.enabled"
+      - Value: "false"
+        Key: "zonal_shift.config.enabled"
+      - Value: "defensive"
+        Key: "routing.http.desync_mitigation_mode"
+      - Value: ""
+        Key: "connection_logs.s3.prefix"
+      - Value: ""
+        Key: "health_check_logs.s3.prefix"
+      - Value: "false"
+        Key: "routing.http.x_amzn_tls_version_and_cipher_suite.enabled"
+      - Value: "false"
+        Key: "routing.http.preserve_host_header.enabled"
+      - Value: "true"
+        Key: "load_balancing.cross_zone.enabled"
+      - Value: "false"
+        Key: "health_check_logs.s3.enabled"
+      - Value: ""
+        Key: "health_check_logs.s3.bucket"
+      - Value: "false"
+        Key: "routing.http.xff_client_port.enabled"
+      - Value: ""
+        Key: "access_logs.s3.bucket"
+      - Value: "false"
+        Key: "deletion_protection.enabled"
+      - Value: "3600"
+        Key: "client_keep_alive.seconds"
+      - Value: "false"
+        Key: "routing.http.drop_invalid_header_fields.enabled"
+      - Value: "false"
+        Key: "connection_logs.s3.enabled"
+      - Value: "60"
+        Key: "idle_timeout.timeout_seconds"
+      Subnets:
+      - "subnet-0206504d1400d943d"
+      - "subnet-091bb9e6e08737ce7"
+      Type: "application"
+      Scheme: "internal"
+      EnablePrefixForIpv6SourceNat: "off"
+      Tags: []
+      Name: "cirp-api-alb"
+      SubnetMappings:
+      - SubnetId: "subnet-091bb9e6e08737ce7"
+      - SubnetId: "subnet-0206504d1400d943d"
+  LogsLogGroupecscirpapi:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Logs::LogGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      FieldIndexPolicies: []
+      RetentionInDays: 14
+      BearerTokenAuthenticationEnabled: false
+      LogGroupClass: "STANDARD"
+      LogGroupName: "/ecs/cirp-api"
+      DeletionProtectionEnabled: false
+      DataProtectionPolicy: {}
+  ElasticLoadBalancingV2TargetGroupTargetgroupcirpapialbtgd212ca15c1db7ba2:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ElasticLoadBalancingV2::TargetGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      IpAddressType: "ipv4"
+      HealthCheckIntervalSeconds: 10
+      Matcher:
+        HttpCode: "200"
+      HealthCheckPath: "/"
+      Port: 80
+      Targets:
+      - AvailabilityZone: "us-east-1b"
+        Port: 80
+        Id: "10.0.2.48"
+      - AvailabilityZone: "us-east-1a"
+        Port: 80
+        Id: "10.0.1.162"
+      HealthCheckEnabled: true
+      ProtocolVersion: "HTTP1"
+      UnhealthyThresholdCount: 2
+      HealthCheckTimeoutSeconds: 5
+      Name: "cirp-api-alb-tg"
+      VpcId: "vpc-01ed85138e452e988"
+      HealthyThresholdCount: 3
+      HealthCheckProtocol: "HTTP"
+      TargetGroupAttributes:
+      - Value: "lb_cookie"
+        Key: "stickiness.type"
+      - Value: "86400"
+        Key: "stickiness.app_cookie.duration_seconds"
+      - Value: "1"
+        Key: "target_group_health.dns_failover.minimum_healthy_targets.count"
+      - Value: "use_load_balancer_configuration"
+        Key: "load_balancing.cross_zone.enabled"
+      - Value: "30"
+        Key: "deregistration_delay.timeout_seconds"
+      - Value: "86400"
+        Key: "stickiness.lb_cookie.duration_seconds"
+      - Value: "off"
+        Key: "target_group_health.dns_failover.minimum_healthy_targets.percentage"
+      - Value: "false"
+        Key: "stickiness.enabled"
+      - Value: "off"
+        Key: "target_group_health.unhealthy_state_routing.minimum_healthy_targets.percentage"
+      - Value: "0"
+        Key: "slow_start.duration_seconds"
+      - Value: "1"
+        Key: "target_group_health.unhealthy_state_routing.minimum_healthy_targets.count"
+      - Value: "off"
+        Key: "load_balancing.algorithm.anomaly_mitigation"
+      - Value: ""
+        Key: "stickiness.app_cookie.cookie_name"
+      - Value: "round_robin"
+        Key: "load_balancing.algorithm.type"
+      TargetType: "ip"
+      HealthCheckPort: "traffic-port"
+      Protocol: "HTTP"
+      Tags: []
+  LogsLogGroupecscirpmigrations:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Logs::LogGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      FieldIndexPolicies: []
+      RetentionInDays: 14
+      BearerTokenAuthenticationEnabled: false
+      LogGroupClass: "STANDARD"
+      LogGroupName: "/ecs/cirp-migrations"
+      DeletionProtectionEnabled: false
+      DataProtectionPolicy: {}
+  ECRRepositoryCirpapi:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECR::Repository"
+    DeletionPolicy: "Retain"
+    Properties:
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      RepositoryName: "cirp-api"
+      EncryptionConfiguration:
+        EncryptionType: "AES256"
+      Tags: []
+      ImageTagMutability: "IMMUTABLE"
+  ECSTaskDefinitionTaskdefinitioncirpmigrations3:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECS::TaskDefinition"
+    DeletionPolicy: "Retain"
+    Properties:
+      TaskRoleArn: "arn:aws:iam::140486118215:role/LabRole"
+      InferenceAccelerators: []
+      Memory: "512"
+      PlacementConstraints: []
+      Cpu: "256"
+      RequiresCompatibilities:
+      - "FARGATE"
+      NetworkMode: "awsvpc"
+      ExecutionRoleArn: "arn:aws:iam::140486118215:role/LabRole"
+      RuntimePlatform:
+        OperatingSystemFamily: "LINUX"
+        CpuArchitecture: "ARM64"
+      Volumes: []
+      ContainerDefinitions:
+      - ExtraHosts: []
+        Secrets:
+        - ValueFrom: "arn:aws:secretsmanager:us-east-1:140486118215:secret:rds!db-7a12201a-d8f9-4e64-b106-8155ca32be01-KLiU4N:username::"
+          Name: "DB_USER"
+        - ValueFrom: "arn:aws:secretsmanager:us-east-1:140486118215:secret:rds!db-7a12201a-d8f9-4e64-b106-8155ca32be01-KLiU4N:password::"
+          Name: "PGPASSWORD"
+        VolumesFrom: []
+        Cpu: 0
+        EntryPoint: []
+        DnsServers: []
+        Image: "140486118215.dkr.ecr.us-east-1.amazonaws.com/cirp-migrations:v0.3"
+        Essential: true
+        LogConfiguration:
+          SecretOptions: []
+          Options:
+            awslogs-group: "/ecs/cirp-migrations"
+            awslogs-create-group: "true"
+            awslogs-region: "us-east-1"
+            awslogs-stream-prefix: "ecs"
+          LogDriver: "awslogs"
+        ResourceRequirements: []
+        EnvironmentFiles: []
+        Name: "migrations"
+        MountPoints: []
+        DependsOn: []
+        DockerLabels: {}
+        PortMappings: []
+        DockerSecurityOptions: []
+        SystemControls: []
+        Command: []
+        DnsSearchDomains: []
+        Environment:
+        - Value: "cirp-db.cqk5ctbf4nyr.us-east-1.rds.amazonaws.com"
+          Name: "DB_HOST"
+        - Value: "5432"
+          Name: "DB_PORT"
+        - Value: "cirp"
+          Name: "DB_NAME"
+        Links: []
+        CredentialSpecs: []
+        Ulimits: []
+      Family: "cirp-migrations"
+      Tags: []
+  ECSTaskDefinitionTaskdefinitioncirpworker2:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECS::TaskDefinition"
+    DeletionPolicy: "Retain"
+    Properties:
+      TaskRoleArn: "arn:aws:iam::140486118215:role/LabRole"
+      InferenceAccelerators: []
+      Memory: "512"
+      PlacementConstraints: []
+      Cpu: "256"
+      RequiresCompatibilities:
+      - "FARGATE"
+      NetworkMode: "awsvpc"
+      ExecutionRoleArn: "arn:aws:iam::140486118215:role/LabRole"
+      RuntimePlatform:
+        OperatingSystemFamily: "LINUX"
+        CpuArchitecture: "ARM64"
+      Volumes: []
+      ContainerDefinitions:
+      - ExtraHosts: []
+        Secrets: []
+        VolumesFrom: []
+        Cpu: 0
+        EntryPoint: []
+        DnsServers: []
+        Image: "140486118215.dkr.ecr.us-east-1.amazonaws.com/cirp-worker:v0.2"
+        Essential: true
+        LogConfiguration:
+          SecretOptions: []
+          Options:
+            awslogs-group: "/ecs/cirp-worker"
+            awslogs-create-group: "true"
+            awslogs-region: "us-east-1"
+            awslogs-stream-prefix: "ecs"
+          LogDriver: "awslogs"
+        ResourceRequirements: []
+        EnvironmentFiles: []
+        Name: "worker"
+        MountPoints: []
+        DependsOn: []
+        DockerLabels: {}
+        PortMappings: []
+        DockerSecurityOptions: []
+        SystemControls: []
+        Command: []
+        DnsSearchDomains: []
+        Environment:
+        - Value: "https://sqs.us-east-1.amazonaws.com/140486118215/cirp-reports-queue"
+          Name: "QUEUE_URL"
+        - Value: "cirp-db.cqk5ctbf4nyr.us-east-1.rds.amazonaws.com"
+          Name: "DB_HOST"
+        - Value: "5432"
+          Name: "DB_PORT"
+        - Value: "us-east-1"
+          Name: "AWS_REGION"
+        - Value: "cirp"
+          Name: "DB_NAME"
+        - Value: "arn:aws:secretsmanager:us-east-1:140486118215:secret:rds!db-7a12201a-d8f9-4e64-b106-8155ca32be01-KLiU4N"
+          Name: "DB_SECRET_ARN"
+        Links: []
+        CredentialSpecs: []
+        Ulimits: []
+      Family: "cirp-worker"
+      Tags: []
+  LogsLogGroupecscirpretention:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Logs::LogGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      FieldIndexPolicies: []
+      RetentionInDays: 14
+      BearerTokenAuthenticationEnabled: false
+      LogGroupClass: "STANDARD"
+      LogGroupName: "/ecs/cirp-retention"
+      DeletionProtectionEnabled: false
+      DataProtectionPolicy: {}
+  ECSTaskDefinitionTaskdefinitioncirpretention1:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECS::TaskDefinition"
+    DeletionPolicy: "Retain"
+    Properties:
+      TaskRoleArn: "arn:aws:iam::140486118215:role/LabRole"
+      InferenceAccelerators: []
+      Memory: "512"
+      PlacementConstraints: []
+      Cpu: "256"
+      RequiresCompatibilities:
+      - "FARGATE"
+      NetworkMode: "awsvpc"
+      ExecutionRoleArn: "arn:aws:iam::140486118215:role/LabRole"
+      RuntimePlatform:
+        OperatingSystemFamily: "LINUX"
+        CpuArchitecture: "ARM64"
+      Volumes: []
+      ContainerDefinitions:
+      - ExtraHosts: []
+        Secrets:
+        - ValueFrom: "arn:aws:secretsmanager:us-east-1:140486118215:secret:rds!db-7a12201a-d8f9-4e64-b106-8155ca32be01-KLiU4N:username::"
+          Name: "DB_USER"
+        - ValueFrom: "arn:aws:secretsmanager:us-east-1:140486118215:secret:rds!db-7a12201a-d8f9-4e64-b106-8155ca32be01-KLiU4N:password::"
+          Name: "PGPASSWORD"
+        VolumesFrom: []
+        Cpu: 0
+        EntryPoint: []
+        DnsServers: []
+        Image: "140486118215.dkr.ecr.us-east-1.amazonaws.com/cirp-migrations:v0.3"
+        Essential: true
+        LogConfiguration:
+          SecretOptions: []
+          Options:
+            awslogs-group: "/ecs/cirp-retention"
+            awslogs-create-group: "true"
+            awslogs-region: "us-east-1"
+            awslogs-stream-prefix: "ecs"
+          LogDriver: "awslogs"
+        ResourceRequirements: []
+        EnvironmentFiles: []
+        Name: "retention"
+        MountPoints: []
+        DependsOn: []
+        DockerLabels: {}
+        PortMappings: []
+        DockerSecurityOptions: []
+        SystemControls: []
+        Command: []
+        DnsSearchDomains: []
+        Environment:
+        - Value: "cirp-db.cqk5ctbf4nyr.us-east-1.rds.amazonaws.com"
+          Name: "DB_HOST"
+        - Value: "5432"
+          Name: "DB_PORT"
+        - Value: "/migrations/900_retention.sql"
+          Name: "SQL_FILE"
+        - Value: "cirp"
+          Name: "DB_NAME"
+        Links: []
+        CredentialSpecs: []
+        Ulimits: []
+      Family: "cirp-retention"
+      Tags: []
+  ECSClusterCirpcluster:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECS::Cluster"
+    DeletionPolicy: "Retain"
+    Properties:
+      CapacityProviders:
+      - "FARGATE"
+      - "FARGATE_SPOT"
+      ClusterName: "cirp-cluster"
+      ClusterSettings:
+      - Value: "enabled"
+        Name: "containerInsights"
+      DefaultCapacityProviderStrategy: []
+      Configuration:
+        ExecuteCommandConfiguration:
+          Logging: "DEFAULT"
+      Tags: []
+  ECRRepositoryCirpmigrations:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECR::Repository"
+    DeletionPolicy: "Retain"
+    Properties:
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      RepositoryName: "cirp-migrations"
+      EncryptionConfiguration:
+        EncryptionType: "AES256"
+      Tags: []
+      ImageTagMutability: "IMMUTABLE"
+  ECRRepositoryCirpworker:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECR::Repository"
+    DeletionPolicy: "Retain"
+    Properties:
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      RepositoryName: "cirp-worker"
+      EncryptionConfiguration:
+        EncryptionType: "AES256"
+      Tags: []
+      ImageTagMutability: "IMMUTABLE"
+  ApplicationAutoScalingScalableTarget:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ApplicationAutoScaling::ScalableTarget"
+    DeletionPolicy: "Retain"
+    Properties:
+      ScalableDimension: "ecs:service:DesiredCount"
+      SuspendedState:
+        DynamicScalingOutSuspended: false
+        ScheduledScalingSuspended: false
+        DynamicScalingInSuspended: false
+      MinCapacity: 2
+      ResourceId: "service/cirp-cluster/cirp-api"
+      ServiceNamespace: "ecs"
+      MaxCapacity: 4
+  LogsLogGroupecscirpworker:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Logs::LogGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      FieldIndexPolicies: []
+      RetentionInDays: 14
+      BearerTokenAuthenticationEnabled: false
+      LogGroupClass: "STANDARD"
+      LogGroupName: "/ecs/cirp-worker"
+      DeletionProtectionEnabled: false
+      DataProtectionPolicy: {}
+

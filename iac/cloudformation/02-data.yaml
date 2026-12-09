@@ -1,0 +1,327 @@
+---
+Metadata:
+  AWSToolsMetrics:
+    IaC_Generator: "arn:aws:cloudformation:us-east-1:140486118215:generatedTemplate/9fc2179f-e7b1-48d0-878a-27f84485dc95"
+Resources:
+  SQSQueueCirpreportsdlq:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SQS::Queue"
+    DeletionPolicy: "Retain"
+    Properties:
+      SqsManagedSseEnabled: true
+      ReceiveMessageWaitTimeSeconds: 0
+      DelaySeconds: 0
+      MessageRetentionPeriod: 1209600
+      MaximumMessageSize: 1048576
+      VisibilityTimeout: 30
+      RedriveAllowPolicy:
+        redrivePermission: "byQueue"
+        sourceQueueArns:
+        - "arn:aws:sqs:us-east-1:140486118215:cirp-reports-queue"
+      QueueName: "cirp-reports-dlq"
+  S3BucketCirpopendata8215:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::S3::Bucket"
+    DeletionPolicy: "Retain"
+    Properties:
+      AbacStatus: "Disabled"
+      PublicAccessBlockConfiguration:
+        RestrictPublicBuckets: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        BlockPublicAcls: true
+      BucketName: "cirp-opendata-8215"
+      OwnershipControls:
+        Rules:
+        - ObjectOwnership: "BucketOwnerEnforced"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - BucketKeyEnabled: true
+          BlockedEncryptionTypes:
+            EncryptionType:
+            - "SSE-C"
+          ServerSideEncryptionByDefault:
+            SSEAlgorithm: "AES256"
+      DefaultStorageClass: "STANDARD"
+      LifecycleConfiguration:
+        TransitionDefaultMinimumObjectSize: "all_storage_classes_128K"
+        Rules:
+        - Status: "Enabled"
+          Id: "expire-after-365-days"
+          AbortIncompleteMultipartUpload:
+            DaysAfterInitiation: 1
+          ExpirationInDays: 365
+      Tags:
+      - Value: "cirp"
+        Key: "Project"
+      - Value: "602AZ"
+        Key: "Stage"
+      - Value: "cli"
+        Key: "ManagedBy"
+  SNSTopicCirpalerts:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SNS::Topic"
+    DeletionPolicy: "Retain"
+    Properties:
+      FifoTopic: false
+      Subscription:
+      - Endpoint: "manzi.mupende.1@gmail.com"
+        Protocol: "email"
+      ArchivePolicy: {}
+      TopicName: "cirp-alerts"
+  SQSQueueCirpincidenteventsdlq:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SQS::Queue"
+    DeletionPolicy: "Retain"
+    Properties:
+      SqsManagedSseEnabled: true
+      ReceiveMessageWaitTimeSeconds: 0
+      DelaySeconds: 0
+      MessageRetentionPeriod: 1209600
+      MaximumMessageSize: 1048576
+      VisibilityTimeout: 30
+      QueueName: "cirp-incident-events-dlq"
+  SQSQueueCirpreportsqueue:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SQS::Queue"
+    DeletionPolicy: "Retain"
+    Properties:
+      SqsManagedSseEnabled: true
+      ReceiveMessageWaitTimeSeconds: 20
+      DelaySeconds: 0
+      RedrivePolicy:
+        deadLetterTargetArn: "arn:aws:sqs:us-east-1:140486118215:cirp-reports-dlq"
+        maxReceiveCount: 3
+      MessageRetentionPeriod: 345600
+      MaximumMessageSize: 1048576
+      VisibilityTimeout: 180
+      QueueName: "cirp-reports-queue"
+  SQSQueueCirpmediaqueue:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SQS::Queue"
+    DeletionPolicy: "Retain"
+    Properties:
+      SqsManagedSseEnabled: true
+      ReceiveMessageWaitTimeSeconds: 20
+      DelaySeconds: 0
+      RedrivePolicy:
+        deadLetterTargetArn: "arn:aws:sqs:us-east-1:140486118215:cirp-media-dlq"
+        maxReceiveCount: 3
+      MessageRetentionPeriod: 345600
+      MaximumMessageSize: 1048576
+      VisibilityTimeout: 180
+      QueueName: "cirp-media-queue"
+  RDSDBInstance:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::RDS::DBInstance"
+    DeletionPolicy: "Retain"
+    Properties:
+      DatabaseInsightsMode: "standard"
+      StorageEncrypted: true
+      AssociatedRoles: []
+      Port: "5432"
+      AdditionalStorageVolumes: []
+      ProcessorFeatures: []
+      StorageThroughput: 125
+      PreferredBackupWindow: "05:27-05:57"
+      MonitoringInterval: 0
+      DBParameterGroupName: "cirp-pg-params"
+      NetworkType: "IPV4"
+      DedicatedLogVolume: false
+      CopyTagsToSnapshot: true
+      MultiAZ: false
+      Engine: "postgres"
+      Tags: []
+      PerformanceInsightsKMSKeyId: "arn:aws:kms:us-east-1:140486118215:key/543ba30c-394f-45cb-8351-664406c99e67"
+      EngineLifecycleSupport: "open-source-rds-extended-support-disabled"
+      LicenseModel: "postgresql-license"
+      EngineVersion: "17.12"
+      StorageType: "gp3"
+      KmsKeyId: "arn:aws:kms:us-east-1:140486118215:key/543ba30c-394f-45cb-8351-664406c99e67"
+      DBInstanceClass: "db.t4g.micro"
+      PerformanceInsightsRetentionPeriod: 7
+      AvailabilityZone: "us-east-1b"
+      OptionGroupName: "default:postgres-17"
+      PreferredMaintenanceWindow: "tue:03:49-tue:04:19"
+      EnablePerformanceInsights: true
+      AutoMinorVersionUpgrade: true
+      DBSubnetGroupName: "cirp-db-subnet-group"
+      DeletionProtection: false
+      Iops: 3000
+      DBInstanceIdentifier: "cirp-db"
+      AllocatedStorage: "20"
+      BackupTarget: "region"
+      CACertificateIdentifier: "rds-ca-rsa2048-g1"
+      ManageMasterUserPassword: true
+      MasterUserSecret:
+        KmsKeyId: "arn:aws:kms:us-east-1:140486118215:key/9efcef5f-b55a-4e06-bf33-3a4bbcbc737d"
+      VPCSecurityGroups:
+      - "sg-0b1e854fc01e427a3"
+      DBSecurityGroups: []
+      MasterUsername: "cirp_admin"
+      DBName: "cirp"
+      EnableIAMDatabaseAuthentication: false
+      PubliclyAccessible: false
+      BackupRetentionPeriod: 1
+      EnableCloudwatchLogsExports:
+      - "postgresql"
+  SNSTopicCirprespondernotifications:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SNS::Topic"
+    DeletionPolicy: "Retain"
+    Properties:
+      FifoTopic: false
+      KmsMasterKeyId: "alias/aws/sns"
+      Tags:
+      - Value: "cirp"
+        Key: "Project"
+      - Value: "602AZ"
+        Key: "Stage"
+      ArchivePolicy: {}
+      TopicName: "cirp-responder-notifications"
+  S3BucketCirpweb8215:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::S3::Bucket"
+    DeletionPolicy: "Retain"
+    Properties:
+      AbacStatus: "Disabled"
+      PublicAccessBlockConfiguration:
+        RestrictPublicBuckets: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        BlockPublicAcls: true
+      BucketName: "cirp-web-8215"
+      OwnershipControls:
+        Rules:
+        - ObjectOwnership: "BucketOwnerEnforced"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - BucketKeyEnabled: true
+          BlockedEncryptionTypes:
+            EncryptionType:
+            - "SSE-C"
+          ServerSideEncryptionByDefault:
+            SSEAlgorithm: "AES256"
+      DefaultStorageClass: "STANDARD"
+      WebsiteConfiguration:
+        IndexDocument: "index.html"
+        ErrorDocument: "error.html"
+  S3BucketCirpquarantine8215:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::S3::Bucket"
+    DeletionPolicy: "Retain"
+    Properties:
+      AbacStatus: "Disabled"
+      PublicAccessBlockConfiguration:
+        RestrictPublicBuckets: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        BlockPublicAcls: true
+      BucketName: "cirp-quarantine-8215"
+      OwnershipControls:
+        Rules:
+        - ObjectOwnership: "BucketOwnerEnforced"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - BucketKeyEnabled: true
+          BlockedEncryptionTypes:
+            EncryptionType:
+            - "SSE-C"
+          ServerSideEncryptionByDefault:
+            SSEAlgorithm: "AES256"
+      DefaultStorageClass: "STANDARD"
+      NotificationConfiguration:
+        QueueConfigurations: []
+        LambdaConfigurations: []
+        EventBridgeConfiguration:
+          EventBridgeEnabled: true
+        TopicConfigurations: []
+      LifecycleConfiguration:
+        TransitionDefaultMinimumObjectSize: "all_storage_classes_128K"
+        Rules:
+        - Status: "Enabled"
+          Id: "expire-after-1-day"
+          AbortIncompleteMultipartUpload:
+            DaysAfterInitiation: 1
+          ExpirationInDays: 1
+  SQSQueueCirpmediadlq:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SQS::Queue"
+    DeletionPolicy: "Retain"
+    Properties:
+      SqsManagedSseEnabled: true
+      ReceiveMessageWaitTimeSeconds: 0
+      DelaySeconds: 0
+      MessageRetentionPeriod: 1209600
+      MaximumMessageSize: 1048576
+      VisibilityTimeout: 30
+      QueueName: "cirp-media-dlq"
+  SNSSubscriptionCirpalertsd99c8e48f6eb424f84e49c0b354d7033:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SNS::Subscription"
+    DeletionPolicy: "Retain"
+    Properties:
+      RawMessageDelivery: false
+      Endpoint: "manzi.mupende.1@gmail.com"
+      TopicArn: "arn:aws:sns:us-east-1:140486118215:cirp-alerts"
+      Protocol: "email"
+  S3BucketCirppublished8215:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::S3::Bucket"
+    DeletionPolicy: "Retain"
+    Properties:
+      AbacStatus: "Disabled"
+      DefaultStorageClass: "STANDARD"
+      PublicAccessBlockConfiguration:
+        RestrictPublicBuckets: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        BlockPublicAcls: true
+      BucketName: "cirp-published-8215"
+      OwnershipControls:
+        Rules:
+        - ObjectOwnership: "BucketOwnerEnforced"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - BucketKeyEnabled: true
+          BlockedEncryptionTypes:
+            EncryptionType:
+            - "SSE-C"
+          ServerSideEncryptionByDefault:
+            SSEAlgorithm: "AES256"
+  RDSDBSubnetGroupCirpdbsubnetgroup:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::RDS::DBSubnetGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      DBSubnetGroupDescription: "Private subnets for the RDS database"
+      SubnetIds:
+      - "subnet-0206504d1400d943d"
+      - "subnet-091bb9e6e08737ce7"
+      DBSubnetGroupName: "cirp-db-subnet-group"
+  SQSQueueCirpincidentevents:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SQS::Queue"
+    DeletionPolicy: "Retain"
+    Properties:
+      SqsManagedSseEnabled: true
+      ReceiveMessageWaitTimeSeconds: 0
+      DelaySeconds: 0
+      RedrivePolicy:
+        deadLetterTargetArn: "arn:aws:sqs:us-east-1:140486118215:cirp-incident-events-dlq"
+        maxReceiveCount: 3
+      MessageRetentionPeriod: 345600
+      MaximumMessageSize: 1048576
+      VisibilityTimeout: 60
+      QueueName: "cirp-incident-events"
+  RDSDBParameterGroupCirppgparams:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::RDS::DBParameterGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      DBParameterGroupName: "cirp-pg-params"
+      Family: "postgres17"
+      Description: "cirp PostgreSQL parameters, forces SSL connections (rds.force_ssl\
+        \ = 1)"
+      Parameters: {}
+

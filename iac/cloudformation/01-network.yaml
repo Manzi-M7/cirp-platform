@@ -1,0 +1,416 @@
+---
+Metadata:
+  AWSToolsMetrics:
+    IaC_Generator: "arn:aws:cloudformation:us-east-1:140486118215:generatedTemplate/34bbe496-10d5-48e6-9891-c95575a0029f"
+Resources:
+  EC2SecurityGroupAV:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::SecurityGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      GroupDescription: "Interface endpoints"
+      GroupName: "cirp-sg-endpoints"
+      VpcId: "vpc-01ed85138e452e988"
+      SecurityGroupIngress:
+      - IpProtocol: "tcp"
+        FromPort: 443
+        SourceSecurityGroupId: "sg-023a31fbb242d4c29"
+        ToPort: 443
+        SourceSecurityGroupOwnerId: "140486118215"
+      - IpProtocol: "tcp"
+        FromPort: 443
+        SourceSecurityGroupId: "sg-0a4947c16becdc582"
+        ToPort: 443
+        SourceSecurityGroupOwnerId: "140486118215"
+  EC2VPCEndpointRY:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::VPCEndpoint"
+    DeletionPolicy: "Retain"
+    Properties:
+      PrivateDnsEnabled: true
+      IpAddressType: "ipv4"
+      ServiceRegion: "us-east-1"
+      DnsOptions:
+        PrivateDnsOnlyForInboundResolverEndpoint: "NotSpecified"
+        PrivateDnsSpecifiedDomains:
+        - "*"
+        DnsRecordIpType: "ipv4"
+        PrivateDnsPreference: "VERIFIED_DOMAINS_ONLY"
+      ResourceConfigurationArn: ""
+      SecurityGroupIds:
+      - "sg-08d410cedebb9e59d"
+      SubnetIds:
+      - Ref: "EC2Subnet"
+      - Ref: "EC2SubnetC5"
+      ServiceNetworkArn: ""
+      VpcId: "vpc-01ed85138e452e988"
+      RouteTableIds: []
+      ServiceName: "com.amazonaws.us-east-1.logs"
+      PolicyDocument:
+        Statement:
+        - Resource: "*"
+          Action: "*"
+          Effect: "Allow"
+          Principal: "*"
+      VpcEndpointType: "Interface"
+      Tags:
+      - Value: "cirp-vpce-logs"
+        Key: "Name"
+  EC2Subnet:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::Subnet"
+    DeletionPolicy: "Retain"
+    Properties:
+      MapPublicIpOnLaunch: false
+      EnableDns64: false
+      VpcId: "vpc-01ed85138e452e988"
+      AvailabilityZoneId: "use1-az2"
+      PrivateDnsNameOptionsOnLaunch:
+        EnableResourceNameDnsARecord: false
+        HostnameType: "ip-name"
+        EnableResourceNameDnsAAAARecord: false
+      AvailabilityZone: "us-east-1a"
+      CidrBlock: "10.0.1.0/24"
+      Ipv6Native: false
+      Tags:
+      - Value: "cirp-subnet-private1-us-east-1a"
+        Key: "Name"
+  EC2SecurityGroupJH:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::SecurityGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      GroupDescription: "ECS Fargate API tasks"
+      GroupName: "cirp-sg-api"
+      VpcId: "vpc-01ed85138e452e988"
+      SecurityGroupIngress:
+      - IpProtocol: "tcp"
+        Description: "From NLB only"
+        FromPort: 80
+        SourceSecurityGroupId: "sg-0ec07bdf8a644ab16"
+        ToPort: 80
+        SourceSecurityGroupOwnerId: "140486118215"
+      SecurityGroupEgress:
+      - IpProtocol: "tcp"
+        DestinationSecurityGroupId: "sg-0b1e854fc01e427a3"
+        Description: "Database"
+        FromPort: 5432
+        ToPort: 5432
+      - IpProtocol: "tcp"
+        Description: "S3 and ECR image layers"
+        FromPort: 443
+        DestinationPrefixListId: "pl-63a5400a"
+        ToPort: 443
+      - IpProtocol: "tcp"
+        DestinationSecurityGroupId: "sg-08d410cedebb9e59d"
+        Description: "Interface endpoints"
+        FromPort: 443
+        ToPort: 443
+  EC2SecurityGroup:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::SecurityGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      GroupDescription: "ECS Fargate worker tasks no inbound"
+      GroupName: "cirp-sg-worker"
+      VpcId: "vpc-01ed85138e452e988"
+      SecurityGroupEgress:
+      - IpProtocol: "tcp"
+        DestinationSecurityGroupId: "sg-0b1e854fc01e427a3"
+        Description: "Database"
+        FromPort: 5432
+        ToPort: 5432
+      - IpProtocol: "tcp"
+        Description: "S3 and ECR image layers"
+        FromPort: 443
+        DestinationPrefixListId: "pl-63a5400a"
+        ToPort: 443
+      - IpProtocol: "tcp"
+        DestinationSecurityGroupId: "sg-08d410cedebb9e59d"
+        Description: "interface endpoints"
+        FromPort: 443
+        ToPort: 443
+  EC2VPCEndpointI4:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::VPCEndpoint"
+    DeletionPolicy: "Retain"
+    Properties:
+      PrivateDnsEnabled: true
+      IpAddressType: "ipv4"
+      ServiceRegion: "us-east-1"
+      DnsOptions:
+        PrivateDnsOnlyForInboundResolverEndpoint: "NotSpecified"
+        PrivateDnsSpecifiedDomains:
+        - "*"
+        DnsRecordIpType: "ipv4"
+        PrivateDnsPreference: "VERIFIED_DOMAINS_ONLY"
+      ResourceConfigurationArn: ""
+      SecurityGroupIds:
+      - "sg-08d410cedebb9e59d"
+      SubnetIds:
+      - Ref: "EC2Subnet"
+      - Ref: "EC2SubnetC5"
+      ServiceNetworkArn: ""
+      VpcId: "vpc-01ed85138e452e988"
+      RouteTableIds: []
+      ServiceName: "com.amazonaws.us-east-1.ecr.dkr"
+      PolicyDocument:
+        Statement:
+        - Resource: "*"
+          Action: "*"
+          Effect: "Allow"
+          Principal: "*"
+      VpcEndpointType: "Interface"
+      Tags:
+      - Value: "cirp-vpce-ecr-dkr"
+        Key: "Name"
+  EC2SubnetC5:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::Subnet"
+    DeletionPolicy: "Retain"
+    Properties:
+      MapPublicIpOnLaunch: false
+      EnableDns64: false
+      VpcId: "vpc-01ed85138e452e988"
+      AvailabilityZoneId: "use1-az4"
+      PrivateDnsNameOptionsOnLaunch:
+        EnableResourceNameDnsARecord: false
+        HostnameType: "ip-name"
+        EnableResourceNameDnsAAAARecord: false
+      AvailabilityZone: "us-east-1b"
+      CidrBlock: "10.0.2.0/24"
+      Ipv6Native: false
+      Tags:
+      - Value: "cirp-subnet-private2-us-east-1b"
+        Key: "Name"
+  EC2SubnetRouteTableAssociationOT:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::SubnetRouteTableAssociation"
+    DeletionPolicy: "Retain"
+    Properties:
+      RouteTableId: "rtb-0d4b7214a3e6419eb"
+      SubnetId: "subnet-0206504d1400d943d"
+  EC2VPCEndpointTu:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::VPCEndpoint"
+    DeletionPolicy: "Retain"
+    Properties:
+      PrivateDnsEnabled: false
+      IpAddressType: "ipv4"
+      ServiceRegion: "us-east-1"
+      DnsOptions:
+        PrivateDnsOnlyForInboundResolverEndpoint: "NotSpecified"
+        PrivateDnsSpecifiedDomains:
+        - "*"
+        DnsRecordIpType: "service-defined"
+        PrivateDnsPreference: "VERIFIED_DOMAINS_ONLY"
+      ResourceConfigurationArn: ""
+      SecurityGroupIds: []
+      SubnetIds: []
+      ServiceNetworkArn: ""
+      VpcId: "vpc-01ed85138e452e988"
+      RouteTableIds:
+      - Ref: "EC2RouteTableKh"
+      - Ref: "EC2RouteTable"
+      ServiceName: "com.amazonaws.us-east-1.s3"
+      PolicyDocument:
+        Version: "2008-10-17"
+        Statement:
+        - Resource: "*"
+          Action: "*"
+          Effect: "Allow"
+          Principal: "*"
+      VpcEndpointType: "Gateway"
+      Tags:
+      - Value: "crip-vpce-s3"
+        Key: "Name"
+  EC2VPC:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::VPC"
+    DeletionPolicy: "Retain"
+    Properties:
+      CidrBlock: "10.0.0.0/16"
+      EnableDnsSupport: true
+      InstanceTenancy: "default"
+      EnableDnsHostnames: true
+      Tags:
+      - Value: "cirp-vpc"
+        Key: "Name"
+  EC2RouteTable:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::RouteTable"
+    DeletionPolicy: "Retain"
+    Properties:
+      VpcId: "vpc-01ed85138e452e988"
+      Tags:
+      - Value: "crip-rtb-private1-us-east-1a"
+        Key: "Name"
+  EC2VPCEndpointPt:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::VPCEndpoint"
+    DeletionPolicy: "Retain"
+    Properties:
+      PrivateDnsEnabled: true
+      IpAddressType: "ipv4"
+      ServiceRegion: "us-east-1"
+      DnsOptions:
+        PrivateDnsOnlyForInboundResolverEndpoint: "NotSpecified"
+        PrivateDnsSpecifiedDomains:
+        - "*"
+        DnsRecordIpType: "ipv4"
+        PrivateDnsPreference: "VERIFIED_DOMAINS_ONLY"
+      ResourceConfigurationArn: ""
+      SecurityGroupIds:
+      - "sg-08d410cedebb9e59d"
+      SubnetIds:
+      - Ref: "EC2Subnet"
+      - Ref: "EC2SubnetC5"
+      ServiceNetworkArn: ""
+      VpcId: "vpc-01ed85138e452e988"
+      RouteTableIds: []
+      ServiceName: "com.amazonaws.us-east-1.sqs"
+      PolicyDocument:
+        Statement:
+        - Resource: "*"
+          Action: "*"
+          Effect: "Allow"
+          Principal: "*"
+      VpcEndpointType: "Interface"
+      Tags:
+      - Value: "cirp-vpce-sqs"
+        Key: "Name"
+  EC2SubnetRouteTableAssociation:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::SubnetRouteTableAssociation"
+    DeletionPolicy: "Retain"
+    Properties:
+      RouteTableId: "rtb-0dc172383c06de71e"
+      SubnetId: "subnet-091bb9e6e08737ce7"
+  EC2SecurityGroupHV:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::SecurityGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      GroupDescription: "RDS PostgreSQL"
+      GroupName: "cirp-sg-rds"
+      VpcId: "vpc-01ed85138e452e988"
+      SecurityGroupIngress:
+      - IpProtocol: "tcp"
+        FromPort: 5432
+        SourceSecurityGroupId: "sg-0a4947c16becdc582"
+        ToPort: 5432
+        SourceSecurityGroupOwnerId: "140486118215"
+      - IpProtocol: "tcp"
+        FromPort: 5432
+        SourceSecurityGroupId: "sg-023a31fbb242d4c29"
+        ToPort: 5432
+        SourceSecurityGroupOwnerId: "140486118215"
+  EC2SecurityGroupKy:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::SecurityGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      GroupDescription: "Internal ALB - HTTP from API Gateway VPC link"
+      GroupName: "cirp-sg-alb"
+      VpcId: "vpc-01ed85138e452e988"
+      SecurityGroupIngress:
+      - CidrIp: "10.0.0.0/16"
+        IpProtocol: "tcp"
+        FromPort: 80
+        ToPort: 80
+      SecurityGroupEgress:
+      - IpProtocol: "tcp"
+        DestinationSecurityGroupId: "sg-0a4947c16becdc582"
+        FromPort: 80
+        ToPort: 80
+  EC2SecurityGroupLZ:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::SecurityGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      GroupDescription: "API Gateway VPC link to internal ALB"
+      GroupName: "cirp-sg-vpclink"
+      VpcId: "vpc-01ed85138e452e988"
+      SecurityGroupEgress:
+      - IpProtocol: "tcp"
+        DestinationSecurityGroupId: "sg-0ec07bdf8a644ab16"
+        FromPort: 80
+        ToPort: 80
+  EC2VPCEndpointUm:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::VPCEndpoint"
+    DeletionPolicy: "Retain"
+    Properties:
+      PrivateDnsEnabled: true
+      IpAddressType: "ipv4"
+      ServiceRegion: "us-east-1"
+      DnsOptions:
+        PrivateDnsOnlyForInboundResolverEndpoint: "NotSpecified"
+        PrivateDnsSpecifiedDomains:
+        - "*"
+        DnsRecordIpType: "ipv4"
+        PrivateDnsPreference: "VERIFIED_DOMAINS_ONLY"
+      ResourceConfigurationArn: ""
+      SecurityGroupIds:
+      - "sg-08d410cedebb9e59d"
+      SubnetIds:
+      - Ref: "EC2Subnet"
+      - Ref: "EC2SubnetC5"
+      ServiceNetworkArn: ""
+      VpcId: "vpc-01ed85138e452e988"
+      RouteTableIds: []
+      ServiceName: "com.amazonaws.us-east-1.secretsmanager"
+      PolicyDocument:
+        Statement:
+        - Resource: "*"
+          Action: "*"
+          Effect: "Allow"
+          Principal: "*"
+      VpcEndpointType: "Interface"
+      Tags:
+      - Value: "cirp-vpce-secretsmanager"
+        Key: "Name"
+  EC2VPCEndpoint:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::VPCEndpoint"
+    DeletionPolicy: "Retain"
+    Properties:
+      PrivateDnsEnabled: true
+      IpAddressType: "ipv4"
+      ServiceRegion: "us-east-1"
+      DnsOptions:
+        PrivateDnsOnlyForInboundResolverEndpoint: "NotSpecified"
+        PrivateDnsSpecifiedDomains:
+        - "*"
+        DnsRecordIpType: "ipv4"
+        PrivateDnsPreference: "VERIFIED_DOMAINS_ONLY"
+      ResourceConfigurationArn: ""
+      SecurityGroupIds:
+      - "sg-08d410cedebb9e59d"
+      SubnetIds:
+      - Ref: "EC2Subnet"
+      - Ref: "EC2SubnetC5"
+      ServiceNetworkArn: ""
+      VpcId: "vpc-01ed85138e452e988"
+      RouteTableIds: []
+      ServiceName: "com.amazonaws.us-east-1.ecr.api"
+      PolicyDocument:
+        Statement:
+        - Resource: "*"
+          Action: "*"
+          Effect: "Allow"
+          Principal: "*"
+      VpcEndpointType: "Interface"
+      Tags:
+      - Value: "cirp-vpce-ecr-api"
+        Key: "Name"
+  EC2RouteTableKh:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::RouteTable"
+    DeletionPolicy: "Retain"
+    Properties:
+      VpcId: "vpc-01ed85138e452e988"
+      Tags:
+      - Value: "crip-rtb-private2-us-east-1b"
+        Key: "Name"
+
