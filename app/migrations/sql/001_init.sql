@@ -1,4 +1,3 @@
--- CIRP schema v1: PostGIS, incidents, reports, confirmations, status history
 \set ON_ERROR_STOP on
 
 CREATE EXTENSION IF NOT EXISTS postgis;
@@ -17,7 +16,7 @@ CREATE TABLE IF NOT EXISTS incidents (
 CREATE INDEX IF NOT EXISTS incidents_location_gix ON incidents USING GIST (location);
 CREATE INDEX IF NOT EXISTS incidents_category_time_idx ON incidents (category, last_reported_at);
 
--- Individual reports; only the Cognito user ID is stored, no names or emails (data minimisation)
+-- Individual reports only the Cognito user ID is stored, no names or emails (data minimisation)
 CREATE TABLE IF NOT EXISTS reports (
     id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_sub    text NOT NULL,

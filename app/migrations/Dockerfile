@@ -1,4 +1,4 @@
-# Base image: PostgreSQL 17 (provides the psql client)
+# Base image: PostgreSQL 17 
 FROM public.ecr.aws/docker/library/postgres:17
 
 LABEL org.opencontainers.image.title="cirp-migrations" \
@@ -12,6 +12,5 @@ COPY sql/ /migrations/
 # Run as the unprivileged postgres user, not root
 USER postgres
 
-# Replace the image's server start-up script: this image only runs the client
 ENTRYPOINT []
 CMD ["sh", "-c", "psql \"host=$DB_HOST port=$DB_PORT dbname=$DB_NAME user=$DB_USER sslmode=verify-full sslrootcert=/certs/rds-global-bundle.pem\" -f ${SQL_FILE:-/migrations/001_init.sql}"]

@@ -1,4 +1,3 @@
-# Base image: nginx (stable, official image via the AWS public mirror)
 FROM public.ecr.aws/nginx/nginx:stable
 
 # Image metadata
