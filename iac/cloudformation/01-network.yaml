@@ -1,4 +1,9 @@
+# CIRP 602AZ - network layer
+
+
 ---
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "CIRP network layer: private-only VPC (2 AZs), route tables, VPC endpoints, security groups"
 Metadata:
   AWSToolsMetrics:
     IaC_Generator: "arn:aws:cloudformation:us-east-1:140486118215:generatedTemplate/34bbe496-10d5-48e6-9891-c95575a0029f"

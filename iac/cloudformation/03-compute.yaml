@@ -1,4 +1,8 @@
+# CIRP 602AZ - compute layer
+
 ---
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "CIRP compute layer: ECR, ECS Fargate (ARM64) cluster, task definitions and services, internal ALB, auto scaling, log groups"
 Metadata:
   AWSToolsMetrics:
     IaC_Generator: "arn:aws:cloudformation:us-east-1:140486118215:generatedTemplate/62e9438c-6e1d-48f1-b6cb-c04786f6db9c"
@@ -11,7 +15,6 @@ Resources:
       TaskRoleArn: "arn:aws:iam::140486118215:role/LabRole"
       InferenceAccelerators: []
       Memory: "512"
-      PlacementConstraints: []
       Cpu: "256"
       RequiresCompatibilities:
       - "FARGATE"
@@ -192,9 +195,6 @@ Resources:
       EnablePrefixForIpv6SourceNat: "off"
       Tags: []
       Name: "cirp-api-alb"
-      SubnetMappings:
-      - SubnetId: "subnet-091bb9e6e08737ce7"
-      - SubnetId: "subnet-0206504d1400d943d"
   LogsLogGroupecscirpapi:
     UpdateReplacePolicy: "Retain"
     Type: "AWS::Logs::LogGroup"
@@ -218,13 +218,6 @@ Resources:
         HttpCode: "200"
       HealthCheckPath: "/"
       Port: 80
-      Targets:
-      - AvailabilityZone: "us-east-1b"
-        Port: 80
-        Id: "10.0.2.48"
-      - AvailabilityZone: "us-east-1a"
-        Port: 80
-        Id: "10.0.1.162"
       HealthCheckEnabled: true
       ProtocolVersion: "HTTP1"
       UnhealthyThresholdCount: 2
@@ -298,7 +291,6 @@ Resources:
       TaskRoleArn: "arn:aws:iam::140486118215:role/LabRole"
       InferenceAccelerators: []
       Memory: "512"
-      PlacementConstraints: []
       Cpu: "256"
       RequiresCompatibilities:
       - "FARGATE"
@@ -360,7 +352,6 @@ Resources:
       TaskRoleArn: "arn:aws:iam::140486118215:role/LabRole"
       InferenceAccelerators: []
       Memory: "512"
-      PlacementConstraints: []
       Cpu: "256"
       RequiresCompatibilities:
       - "FARGATE"
@@ -436,7 +427,6 @@ Resources:
       TaskRoleArn: "arn:aws:iam::140486118215:role/LabRole"
       InferenceAccelerators: []
       Memory: "512"
-      PlacementConstraints: []
       Cpu: "256"
       RequiresCompatibilities:
       - "FARGATE"
@@ -537,6 +527,7 @@ Resources:
     UpdateReplacePolicy: "Retain"
     Type: "AWS::ApplicationAutoScaling::ScalableTarget"
     DeletionPolicy: "Retain"
+    DependsOn: "ECSServiceCirpapi"   # HAND EDIT: the service must exist before it can be scaled
     Properties:
       ScalableDimension: "ecs:service:DesiredCount"
       SuspendedState:
@@ -559,4 +550,88 @@ Resources:
       LogGroupName: "/ecs/cirp-worker"
       DeletionProtectionEnabled: false
       DataProtectionPolicy: {}
+  ApplicationAutoScalingScalingPolicyCirpapicputarget60:
+    # HAND EDIT: scaling policy not captured by the generator. Values from describe-scaling-policies.
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ApplicationAutoScaling::ScalingPolicy"
+    DeletionPolicy: "Retain"
+    Properties:
+      PolicyName: "cirp-api-cpu-target-60"
+      PolicyType: "TargetTrackingScaling"
+      ScalingTargetId:
+        Ref: "ApplicationAutoScalingScalableTarget"
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: "ECSServiceAverageCPUUtilization"
+        TargetValue: 60
+        ScaleOutCooldown: 60
+        ScaleInCooldown: 300
+  ECSServiceCirpapi:
+   
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECS::Service"
+    DeletionPolicy: "Retain"
+    DependsOn: "ElasticLoadBalancingV2ListenerListenerappcirpapialbfa5b095fe487a107885d9816d50c5b38"
+    Properties:
+      ServiceName: "cirp-api"
+      Cluster:
+        Ref: "ECSClusterCirpcluster"
+      TaskDefinition:
+        Ref: "ECSTaskDefinitionTaskdefinitioncirpapi4"
+      LaunchType: "FARGATE"
+      PlatformVersion: "LATEST"
+      DesiredCount: 2
+      HealthCheckGracePeriodSeconds: 30
+      EnableECSManagedTags: true
+      EnableExecuteCommand: false
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 100
+        MaximumPercent: 200
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: "DISABLED"
+          SecurityGroups:
+          - "sg-0a4947c16becdc582"
+          Subnets:
+          - "subnet-0206504d1400d943d"
+          - "subnet-091bb9e6e08737ce7"
+      LoadBalancers:
+      - ContainerName: "api"
+        ContainerPort: 80
+        TargetGroupArn:
+          Ref: "ElasticLoadBalancingV2TargetGroupTargetgroupcirpapialbtgd212ca15c1db7ba2"
+  ECSServiceCirpworker:
+    
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ECS::Service"
+    DeletionPolicy: "Retain"
+    Properties:
+      ServiceName: "cirp-worker"
+      Cluster:
+        Ref: "ECSClusterCirpcluster"
+      TaskDefinition:
+        Ref: "ECSTaskDefinitionTaskdefinitioncirpworker2"
+      LaunchType: "FARGATE"
+      PlatformVersion: "LATEST"
+      DesiredCount: 1
+      HealthCheckGracePeriodSeconds: 30
+      EnableECSManagedTags: true
+      EnableExecuteCommand: false
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 100
+        MaximumPercent: 200
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: "DISABLED"
+          SecurityGroups:
+          - "sg-023a31fbb242d4c29"
+          Subnets:
+          - "subnet-0206504d1400d943d"
+          - "subnet-091bb9e6e08737ce7"
 

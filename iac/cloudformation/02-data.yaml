@@ -1,4 +1,7 @@
+# CIRP 602AZ - data layer
 ---
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "CIRP data layer: RDS PostgreSQL/PostGIS, S3 buckets, SQS queues and DLQs, SNS topics"
 Metadata:
   AWSToolsMetrics:
     IaC_Generator: "arn:aws:cloudformation:us-east-1:140486118215:generatedTemplate/9fc2179f-e7b1-48d0-878a-27f84485dc95"
@@ -64,9 +67,6 @@ Resources:
     DeletionPolicy: "Retain"
     Properties:
       FifoTopic: false
-      Subscription:
-      - Endpoint: "manzi.mupende.1@gmail.com"
-        Protocol: "email"
       ArchivePolicy: {}
       TopicName: "cirp-alerts"
   SQSQueueCirpincidenteventsdlq:
@@ -323,5 +323,27 @@ Resources:
       Family: "postgres17"
       Description: "cirp PostgreSQL parameters, forces SSL connections (rds.force_ssl\
         \ = 1)"
-      Parameters: {}
+      Parameters:
+        
+        rds.force_ssl: "1"
+  SQSQueuePolicyCirpmediaqueue:
+    
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SQS::QueuePolicy"
+    DeletionPolicy: "Retain"
+    Properties:
+      Queues:
+      - Ref: "SQSQueueCirpmediaqueue"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+        - Sid: "AllowQuarantineRuleOnly"
+          Effect: "Allow"
+          Principal:
+            Service: "events.amazonaws.com"
+          Action: "sqs:SendMessage"
+          Resource: "arn:aws:sqs:us-east-1:140486118215:cirp-media-queue"
+          Condition:
+            ArnEquals:
+              aws:SourceArn: "arn:aws:events:us-east-1:140486118215:rule/cirp-quarantine-object-created"
 

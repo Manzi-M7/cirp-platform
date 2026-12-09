@@ -1,4 +1,8 @@
+# CIRP 602AZ - workflows and monitoring layer
+
 ---
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "CIRP workflows and monitoring: Step Functions, EventBridge rule/connection/Pipe/Scheduler, CloudWatch alarms and dashboard"
 Metadata:
   AWSToolsMetrics:
     IaC_Generator: "arn:aws:cloudformation:us-east-1:140486118215:generatedTemplate/ec5d1d03-8e5a-489e-bb5f-d71f5f164a92"
@@ -106,7 +110,6 @@ Resources:
             key: "$.detail.object.key"
         Arn: "arn:aws:sqs:us-east-1:140486118215:cirp-media-queue"
         Id: "media-queue"
-      Id: "cirp-quarantine-object-created"
       Tags: []
       Name: "cirp-quarantine-object-created"
   CloudWatchAlarmCirpapilatencyp95:
@@ -196,31 +199,7 @@ Resources:
     Type: "AWS::StepFunctions::StateMachine"
     DeletionPolicy: "Retain"
     Properties:
-      DefinitionString: "{\n  \"Comment\": \"CIRP incident lifecycle. 602AZ: infrastructure\
-        \ only, placeholder steps; logic is implemented in the next module.\",\n \
-        \ \"StartAt\": \"ParseEvent\",\n  \"States\": {\n    \"ParseEvent\": {\n \
-        \     \"Type\": \"Pass\",\n      \"Comment\": \"EventBridge Pipes delivers\
-        \ a batch (array). Take the first SQS record and parse its body into the incident\
-        \ event.\",\n      \"Parameters\": {\n        \"incident.$\": \"States.StringToJson($[0].body)\"\
-        ,\n        \"sourceQueue.$\": \"$[0].eventSourceARN\"\n      },\n      \"\
-        Next\": \"Enrich\"\n    },\n    \"Enrich\": {\n      \"Type\": \"Pass\",\n\
-        \      \"Comment\": \"PLACEHOLDER: look up council, ward and police neighbourhood\
-        \ team for the incident location\",\n      \"Result\": {\n        \"status\"\
-        : \"placeholder\"\n      },\n      \"ResultPath\": \"$.enrichment\",\n   \
-        \   \"Next\": \"NotifyResponders\"\n    },\n    \"NotifyResponders\": {\n\
-        \      \"Type\": \"Task\",\n      \"Resource\": \"arn:aws:states:::sns:publish\"\
-        ,\n      \"Comment\": \"Notify the responsible body (no subscribers configured\
-        \ in 602AZ)\",\n      \"Parameters\": {\n        \"TopicArn\": \"arn:aws:sns:us-east-1:140486118215:cirp-responder-notifications\"\
-        ,\n        \"Subject\": \"CIRP incident (test)\",\n        \"Message\": \"\
-        Placeholder notification from the CIRP incident lifecycle workflow\"\n   \
-        \   },\n      \"ResultPath\": \"$.notification\",\n      \"Next\": \"AwaitAcknowledgement\"\
-        \n    },\n    \"AwaitAcknowledgement\": {\n      \"Type\": \"Pass\",\n   \
-        \   \"Comment\": \"PLACEHOLDER: wait for responder acknowledgement with a\
-        \ deadline, escalate if missed\",\n      \"ResultPath\": null,\n      \"Next\"\
-        : \"RecordStatus\"\n    },\n    \"RecordStatus\": {\n      \"Type\": \"Pass\"\
-        ,\n      \"Comment\": \"PLACEHOLDER: write the status change to the audit\
-        \ history\",\n      \"ResultPath\": null,\n      \"End\": true\n    }\n  }\n\
-        }"
+      DefinitionString: 
       EncryptionConfiguration:
         Type: "AWS_OWNED_KEY"
       LoggingConfiguration:
@@ -241,54 +220,7 @@ Resources:
     Type: "AWS::StepFunctions::StateMachine"
     DeletionPolicy: "Retain"
     Properties:
-      DefinitionString: "{\n  \"Comment\": \"CIRP (E): weekly fetch of Police.uk street-level\
-        \ crime data for Coventry city centre into S3. Data: Open Government Licence\
-        \ v3.0.\",\n  \"StartAt\": \"SetCategories\",\n  \"States\": {\n    \"SetCategories\"\
-        : {\n      \"Type\": \"Pass\",\n      \"Result\": {\n        \"categories\"\
-        : [\n          \"burglary\",\n          \"robbery\",\n          \"vehicle-crime\"\
-        ,\n          \"criminal-damage-arson\",\n          \"anti-social-behaviour\"\
-        \n        ]\n      },\n      \"Next\": \"GetLatestMonth\"\n    },\n    \"\
-        GetLatestMonth\": {\n      \"Type\": \"Task\",\n      \"Resource\": \"arn:aws:states:::http:invoke\"\
-        ,\n      \"Parameters\": {\n        \"ApiEndpoint\": \"https://data.police.uk/api/crime-last-updated\"\
-        ,\n        \"Method\": \"GET\",\n        \"Authentication\": {\n         \
-        \ \"ConnectionArn\": \"arn:aws:events:us-east-1:140486118215:connection/cirp-policeuk/d72614d1-e67a-43c1-869a-ad17fdcd5a4e\"\
-        \n        }\n      },\n      \"ResultSelector\": {\n        \"month.$\": \"\
-        States.Format('{}-{}', States.ArrayGetItem(States.StringSplit($.ResponseBody.date,\
-        \ '-'), 0), States.ArrayGetItem(States.StringSplit($.ResponseBody.date, '-'),\
-        \ 1))\"\n      },\n      \"ResultPath\": \"$.latest\",\n      \"Retry\": [\n\
-        \        {\n          \"ErrorEquals\": [\n            \"States.ALL\"\n   \
-        \       ],\n          \"IntervalSeconds\": 5,\n          \"MaxAttempts\":\
-        \ 2,\n          \"BackoffRate\": 2\n        }\n      ],\n      \"Next\": \"\
-        ForEachCategory\"\n    },\n    \"ForEachCategory\": {\n      \"Type\": \"\
-        Map\",\n      \"ItemsPath\": \"$.categories\",\n      \"MaxConcurrency\":\
-        \ 1,\n      \"ItemSelector\": {\n        \"category.$\": \"$$.Map.Item.Value\"\
-        ,\n        \"month.$\": \"$.latest.month\"\n      },\n      \"ItemProcessor\"\
-        : {\n        \"ProcessorConfig\": {\n          \"Mode\": \"INLINE\"\n    \
-        \    },\n        \"StartAt\": \"FetchCategory\",\n        \"States\": {\n\
-        \          \"FetchCategory\": {\n            \"Type\": \"Task\",\n       \
-        \     \"Resource\": \"arn:aws:states:::http:invoke\",\n            \"Parameters\"\
-        : {\n              \"ApiEndpoint.$\": \"States.Format('https://data.police.uk/api/crimes-street/{}',\
-        \ $.category)\",\n              \"Method\": \"GET\",\n              \"Authentication\"\
-        : {\n                \"ConnectionArn\": \"arn:aws:events:us-east-1:140486118215:connection/cirp-policeuk/d72614d1-e67a-43c1-869a-ad17fdcd5a4e\"\
-        \n              },\n              \"QueryParameters\": {\n               \
-        \ \"poly\": \"52.414,-1.525:52.414,-1.495:52.399,-1.495:52.399,-1.525\",\n\
-        \                \"date.$\": \"$.month\"\n              }\n            },\n\
-        \            \"ResultSelector\": {\n              \"body.$\": \"$.ResponseBody\"\
-        \n            },\n            \"ResultPath\": \"$.result\",\n            \"\
-        Retry\": [\n              {\n                \"ErrorEquals\": [\n        \
-        \          \"States.ALL\"\n                ],\n                \"IntervalSeconds\"\
-        : 5,\n                \"MaxAttempts\": 2,\n                \"BackoffRate\"\
-        : 2\n              }\n            ],\n            \"Next\": \"SaveToS3\"\n\
-        \          },\n          \"SaveToS3\": {\n            \"Type\": \"Task\",\n\
-        \            \"Resource\": \"arn:aws:states:::aws-sdk:s3:putObject\",\n  \
-        \          \"Parameters\": {\n              \"Bucket\": \"cirp-opendata-8215\"\
-        ,\n              \"Key.$\": \"States.Format('policeuk/{}/{}.json', $.month,\
-        \ $.category)\",\n              \"Body.$\": \"States.JsonToString($.result.body)\"\
-        ,\n              \"ContentType\": \"application/json\"\n            },\n \
-        \           \"ResultSelector\": {\n              \"etag.$\": \"$.ETag\"\n\
-        \            },\n            \"End\": true\n          }\n        }\n     \
-        \ },\n      \"ResultPath\": \"$.saved\",\n      \"End\": true\n    }\n  }\n\
-        }"
+      DefinitionString: 
       EncryptionConfiguration:
         Type: "AWS_OWNED_KEY"
       LoggingConfiguration:
@@ -313,6 +245,12 @@ Resources:
       Description: "Incident events from the worker start the incident lifecycle"
       DesiredState: "RUNNING"
       EnrichmentParameters: {}
+      SourceParameters:
+        SqsQueueParameters:
+          BatchSize: 1
+      TargetParameters:
+        StepFunctionStateMachineParameters:
+          InvocationType: "FIRE_AND_FORGET"
       RoleArn: "arn:aws:iam::140486118215:role/LabRole"
       Source: "arn:aws:sqs:us-east-1:140486118215:cirp-incident-events"
       Name: "cirp-incident-pipe"
@@ -346,62 +284,7 @@ Resources:
     DeletionPolicy: "Retain"
     Properties:
       DashboardName: "cirp-overview"
-      DashboardBody: "{\"widgets\":[{\"type\":\"text\",\"x\":0,\"y\":0,\"width\":24,\"\
-        height\":2,\"properties\":{\"markdown\":\"# CIRP - Community Incident Reporting\
-        \ Platform (602AZ)\\nAPI Gateway + WAF -> VPC link -> internal ALB -> ECS\
-        \ Fargate (ARM64, 2 AZs) -> RDS PostgreSQL/PostGIS | SQS worker | us-east-1\"\
-        }},{\"type\":\"alarm\",\"x\":0,\"y\":2,\"width\":24,\"height\":3,\"properties\"\
-        :{\"title\":\"Alarm status\",\"alarms\":[\"arn:aws:cloudwatch:us-east-1:140486118215:alarm:cirp-api-no-healthy-targets\"\
-        ,\"arn:aws:cloudwatch:us-east-1:140486118215:alarm:cirp-api-target-5xx\",\"\
-        arn:aws:cloudwatch:us-east-1:140486118215:alarm:cirp-api-latency-p95\",\"\
-        arn:aws:cloudwatch:us-east-1:140486118215:alarm:cirp-waf-blocks-spike\",\"\
-        arn:aws:cloudwatch:us-east-1:140486118215:alarm:cirp-reports-dlq-not-empty\"\
-        ,\"arn:aws:cloudwatch:us-east-1:140486118215:alarm:cirp-api-cpu-high\",\"\
-        arn:aws:cloudwatch:us-east-1:140486118215:alarm:cirp-db-cpu-high\",\"arn:aws:cloudwatch:us-east-1:140486118215:alarm:cirp-db-storage-low\"\
-        ]}},{\"type\":\"metric\",\"x\":0,\"y\":5,\"width\":8,\"height\":6,\"properties\"\
-        :{\"title\":\"API Gateway - requests and errors\",\"region\":\"us-east-1\"\
-        ,\"metrics\":[[\"AWS/ApiGateway\",\"Count\",\"ApiName\",\"cirp-api\",\"Stage\"\
-        ,\"dev\"],[\".\",\"4XXError\",\".\",\".\",\".\",\".\"],[\".\",\"5XXError\"\
-        ,\".\",\".\",\".\",\".\"]],\"stat\":\"Sum\",\"period\":300,\"view\":\"timeSeries\"\
-        }},{\"type\":\"metric\",\"x\":8,\"y\":5,\"width\":8,\"height\":6,\"properties\"\
-        :{\"title\":\"WAF - allowed vs blocked\",\"region\":\"us-east-1\",\"metrics\"\
-        :[[\"AWS/WAFV2\",\"AllowedRequests\",\"WebACL\",\"cirp-api-waf\",\"Region\"\
-        ,\"us-east-1\",\"Rule\",\"ALL\"],[\".\",\"BlockedRequests\",\".\",\".\",\"\
-        .\",\".\",\".\",\".\"]],\"stat\":\"Sum\",\"period\":300,\"view\":\"timeSeries\"\
-        }},{\"type\":\"metric\",\"x\":16,\"y\":5,\"width\":8,\"height\":6,\"properties\"\
-        :{\"title\":\"ALB - target response time p95 (target < 2 s)\",\"region\":\"\
-        us-east-1\",\"metrics\":[[\"AWS/ApplicationELB\",\"TargetResponseTime\",\"\
-        LoadBalancer\",\"app/cirp-api-alb/fa5b095fe487a107\"]],\"stat\":\"p95\",\"\
-        period\":300,\"view\":\"timeSeries\",\"annotations\":{\"horizontal\":[{\"\
-        label\":\"2 s requirement\",\"value\":2}]}}},{\"type\":\"metric\",\"x\":0,\"\
-        y\":11,\"width\":8,\"height\":6,\"properties\":{\"title\":\"ALB - healthy\
-        \ targets (min 2, one per AZ)\",\"region\":\"us-east-1\",\"metrics\":[[\"\
-        AWS/ApplicationELB\",\"HealthyHostCount\",\"LoadBalancer\",\"app/cirp-api-alb/fa5b095fe487a107\"\
-        ,\"TargetGroup\",\"targetgroup/cirp-api-alb-tg/d212ca15c1db7ba2\"]],\"stat\"\
-        :\"Minimum\",\"period\":60,\"view\":\"timeSeries\"}},{\"type\":\"metric\"\
-        ,\"x\":8,\"y\":11,\"width\":8,\"height\":6,\"properties\":{\"title\":\"ECS\
-        \ - running tasks\",\"region\":\"us-east-1\",\"metrics\":[[\"ECS/ContainerInsights\"\
-        ,\"RunningTaskCount\",\"ClusterName\",\"cirp-cluster\",\"ServiceName\",\"\
-        cirp-api\"],[\"...\",\"cirp-worker\"]],\"stat\":\"Average\",\"period\":60,\"\
-        view\":\"timeSeries\"}},{\"type\":\"metric\",\"x\":16,\"y\":11,\"width\":8,\"\
-        height\":6,\"properties\":{\"title\":\"ECS - CPU % (scaling target 60%)\"\
-        ,\"region\":\"us-east-1\",\"metrics\":[[\"AWS/ECS\",\"CPUUtilization\",\"\
-        ClusterName\",\"cirp-cluster\",\"ServiceName\",\"cirp-api\"],[\"...\",\"cirp-worker\"\
-        ]],\"stat\":\"Average\",\"period\":300,\"view\":\"timeSeries\",\"annotations\"\
-        :{\"horizontal\":[{\"label\":\"scale-out target\",\"value\":60}]}}},{\"type\"\
-        :\"metric\",\"x\":0,\"y\":17,\"width\":8,\"height\":6,\"properties\":{\"title\"\
-        :\"SQS - messages waiting (queue and DLQ)\",\"region\":\"us-east-1\",\"metrics\"\
-        :[[\"AWS/SQS\",\"ApproximateNumberOfMessagesVisible\",\"QueueName\",\"cirp-reports-queue\"\
-        ],[\"...\",\"cirp-reports-dlq\"]],\"stat\":\"Maximum\",\"period\":300,\"view\"\
-        :\"timeSeries\"}},{\"type\":\"metric\",\"x\":8,\"y\":17,\"width\":8,\"height\"\
-        :6,\"properties\":{\"title\":\"RDS - CPU % and connections\",\"region\":\"\
-        us-east-1\",\"metrics\":[[\"AWS/RDS\",\"CPUUtilization\",\"DBInstanceIdentifier\"\
-        ,\"cirp-db\"],[\".\",\"DatabaseConnections\",\".\",\".\"]],\"stat\":\"Average\"\
-        ,\"period\":300,\"view\":\"timeSeries\"}},{\"type\":\"metric\",\"x\":16,\"\
-        y\":17,\"width\":8,\"height\":6,\"properties\":{\"title\":\"RDS - free storage\
-        \ (bytes)\",\"region\":\"us-east-1\",\"metrics\":[[\"AWS/RDS\",\"FreeStorageSpace\"\
-        ,\"DBInstanceIdentifier\",\"cirp-db\"]],\"stat\":\"Minimum\",\"period\":300,\"\
-        view\":\"timeSeries\"}}]}"
+      DashboardBody: 
       Tags: []
   EventsConnectionCirppoliceuk:
     UpdateReplacePolicy: "Retain"
@@ -411,6 +294,8 @@ Resources:
       AuthParameters:
         ApiKeyAuthParameters:
           ApiKeyName: "X-Client"
+       
+          ApiKeyValue: "cirp-602az"
       Description: "Police.uk open data API (no key required; identifying header only)"
       AuthorizationType: "API_KEY"
       Name: "cirp-policeuk"
