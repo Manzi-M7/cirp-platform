@@ -129,7 +129,7 @@ Resources:
       NetworkType: "IPV4"
       DedicatedLogVolume: false
       CopyTagsToSnapshot: true
-      MultiAZ: false
+      MultiAZ: true
       Engine: "postgres"
       Tags: []
       PerformanceInsightsKMSKeyId: "arn:aws:kms:us-east-1:140486118215:key/543ba30c-394f-45cb-8351-664406c99e67"
@@ -140,7 +140,6 @@ Resources:
       KmsKeyId: "arn:aws:kms:us-east-1:140486118215:key/543ba30c-394f-45cb-8351-664406c99e67"
       DBInstanceClass: "db.t4g.micro"
       PerformanceInsightsRetentionPeriod: 7
-      AvailabilityZone: "us-east-1b"
       OptionGroupName: "default:postgres-17"
       PreferredMaintenanceWindow: "tue:03:49-tue:04:19"
       EnablePerformanceInsights: true
