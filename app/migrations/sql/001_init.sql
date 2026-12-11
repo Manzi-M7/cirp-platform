@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS confirmations (
     PRIMARY KEY (incident_id, user_sub)
 );
 
--- Every status change by a moderator or responder is recorded (accountability)
+-- Every status change by a moderator or responder is recorded 
 CREATE TABLE IF NOT EXISTS status_updates (
     id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     incident_id uuid NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,

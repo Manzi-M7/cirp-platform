@@ -5,7 +5,7 @@ SELECT now() AS retention_run_at;
 -- 1. Rejected reports are kept 30 days (time to review appeals) then deleted
 DELETE FROM reports WHERE status = 'rejected' AND created_at < now() - interval '30 days';
 
--- 2. Resolved or hidden incidents are kept 180 days (accountability history) then deleted with their reports
+-- 2. Resolved or hidden incidents are kept 180 days accountability then deleted with their reports
 BEGIN;
 CREATE TEMP TABLE expired_incidents AS
   SELECT id FROM incidents
